@@ -1,0 +1,10 @@
+# Runtime-private state — never publish
+hidden_files/
+*.pem
+*.key
+.env
+.env.*
+
+# Build artifacts
+function.zip
+node_modules/
