@@ -1,0 +1,45 @@
+# CI — validate the handler and build the deploy artifact.
+# No AWS credentials are used here and nothing is deployed.
+# Deploying stays a manual step: USDC_ADDRESS=<addr> ./deploy.sh (see README).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax-check the Lambda handler
+        run: node --check index.mjs
+
+      - name: Validate OpenAPI document is well-formed JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('openapi.json','utf8')); console.log('openapi.json OK')"
+
+      - name: Syntax-check shell scripts
+        run: |
+          for f in deploy.sh teardown.sh monitor.sh; do
+            bash -n "$f" && echo "$f OK"
+          done
+
+      - name: Build deploy zip
+        run: |
+          zip -q -r function.zip index.mjs package.json openapi.json
+          unzip -l function.zip
+
+      - name: Upload deploy artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: function-zip
+          path: function.zip
+          retention-days: 30
